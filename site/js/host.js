@@ -152,6 +152,12 @@ function openRoom() {
         setTimeout(tryOpen, 300);
       } else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) {
         setNet("인터넷 연결을 확인해 주세요", "bad");
+        // 방이 열리기 전에 실패하면 PeerJS가 이 Peer를 없앤다 → 새 Peer로 다시 연다(한 번만 예약)
+        if (!opened && S.peer === peer && !peer.__retrying) {
+          peer.__retrying = true;
+          try { peer.destroy(); } catch { /* 무시 */ }
+          setTimeout(() => { if (S.peer === peer) tryOpen(); }, 4000);
+        }
       }
     });
   };
@@ -183,6 +189,9 @@ function onGuestMessage(g, msg) {
   if (!msg || typeof msg !== "object") return;
   switch (msg.t) {
     case "hello": {
+      // 같은 연결이 인사를 또 보내면 이미 준 자리를 다시 알려 주기만 한다(자리 두 개를 차지하지 않게)
+      if (g.slot > 0 && S.slots[g.slot] === g) { send(g, { t: "seat", slot: g.slot, ver: APP_BUILD }); break; }
+      if (g.conn && S.spectators.get(g.conn.peer) === g) { send(g, { t: "seat", slot: -1, ver: APP_BUILD }); break; }
       g.cid = String(msg.cid || randomId()).slice(0, 40);
       g.name = String(msg.name || "친구").slice(0, 12);
       if ((msg.ver | 0) > APP_BUILD) toast(`${g.name} 님 휴대폰이 더 새 버전이에요. 이 휴대폰 페이지를 새로고침해 주세요`, 6000);
@@ -279,6 +288,8 @@ function saveSeats() {
     if (j && Date.now() - j.t < 10 * 60e3) for (const [cid, slot] of Object.entries(j.seats)) S.reserved.set(cid, { slot, until: Date.now() + 60_000 });
   } catch { /* 무시 */ }
 })();
+setInterval(() => { if (S.code) saveSeats(); }, 60e3);   // 아무도 드나들지 않아도 오래 한 판의 자리 기억이 만료되지 않게
+window.addEventListener("pagehide", () => { if (S.code) saveSeats(); });
 function pushRoster() {
   if (!SOLO) saveSeats();
   const list = S.slots.map((s, i) => s ? { slot: i, name: s.name } : null).filter(Boolean);
@@ -376,6 +387,8 @@ mountInstall($("menuInst"));
 $("leaveBtn").addEventListener("click", () => {
   if (!SOLO && !confirm("방을 닫을까요? 친구들 연결도 끊깁니다.")) return;
   sessionStorage.removeItem(LS + "roomCode");
+  sessionStorage.removeItem(LS + "seats");   // 닫은 방의 자리 기억을 새 방에 쓰지 않게
+  S.code = null;
   try { S.peer && S.peer.destroy(); } catch { /* 무시 */ }
   location.href = "index.html";
 });

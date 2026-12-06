@@ -51,6 +51,14 @@ D:\devtools\emsdk\python\3.13.3_64bit\python.exe -I 한글화작업\build_web.py
 node 한글화작업\web\make_icons.mjs 모바일\site                                  # 홈 화면 아이콘(메뉴 화면에서)
 ```
 
+**이 저장소만 받아서 다시 빌드**(작업 PC의 한글화 소스 없이): `src/`는 이미 웹용으로 고친 소스이고 `site/game/jnb.data`는 한글판 `jumpbump.dat` 그 자체입니다.
+
+```
+python src/build_web.py --from-src src --data site/game/jnb.data --out site/game --emsdk <Emscripten SDK 폴더>
+```
+
+이 방법으로 빌드한 jnb.js·jnb.wasm·jnb.data가 게시본과 바이트 단위로 같은 것을 확인했습니다(Emscripten 7.0.3).
+
 Emscripten: `D:\devtools\emsdk`(7.0.3), SDL2·SDL2_mixer·libmodplug 포트. 게임 데이터는 PC 한글판 빌드 결과 `게임\data\jumpbump.dat`을 넣는다(먼저 `한글화작업\build.py`). 다시 빌드해 `jnb.wasm`이 바뀌면 `common.js`의 `GAME_BUILD`를 바꾼다.
 
 ## 휴대폰에서 쓰려면
@@ -87,10 +95,10 @@ Emscripten: `D:\devtools\emsdk`(7.0.3), SDL2·SDL2_mixer·libmodplug 포트. 게
 
 - 원작: Jump 'n Bump © 1998 Brainchild Design, SDL 판 Chuck Mason·Florian Schulze·Côme Chilliet 외 — **GPL-2.0 이상**(`site/COPYING-GPL-2.0.txt`). https://libregames.gitlab.io/jumpnbump
 - 한글판 수정 및 번역: 윤 원 진(비공식 번역판)
-- **소스 코드(GPL)**: 이 저장소의 `src/` — 휴대폰판을 만든 게임 소스 전부와 빌드 스크립트(`src/build_web.py`). PC 한글판의 빌드 스크립트·번역표는 작업 PC의 `한글화작업\`에 있으며, 휴대폰판은 그 결과(`jumpbump.dat`)를 그대로 쓴다.
+- **소스 코드(GPL)**: 이 저장소의 `src/` — 휴대폰판을 만든 게임 소스 전부와 빌드 스크립트(`src/build_web.py`, 위 「빌드」의 `--from-src`로 이 저장소만으로 다시 빌드). PC 한글판의 빌드 스크립트·번역표는 작업 PC의 `한글화작업\`에 있으며, 휴대폰판은 그 결과(`jumpbump.dat`)를 그대로 쓴다.
 - 라이브러리: SDL 2·SDL_mixer 2(zlib), libmodplug(공개 도메인) — Emscripten 포트
 - 한글 글꼴: Galmuri(SIL OFL 1.1) — `site/Galmuri-OFL.txt`
-- 연결: PeerJS(MIT), QR: qrcode-generator(MIT)
+- 연결: PeerJS(MIT), QR: qrcode-generator(MIT) — 라이선스 원문 `site/vendor/LICENSES-MIT.txt`
 
 ## 시험 결과(2026-12-07 새벽, 이 PC의 헤드리스 Chrome + 노드, 모두 소리 끔)
 

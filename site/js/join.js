@@ -241,10 +241,11 @@ async function connect() {
   peer.on("call", call => { try { call.close(); } catch { /* 무시 */ } });
   peer.on("error", err => {
     console.warn("Peer 오류", err.type, err);
-    if (!mine()) return;
+    if (my !== J.attempt || J.peer !== peer) return;
     if (isConnected()) return;
     if (err.type === "peer-unavailable") return failAttempt(my, "방이 없어요. 방장 화면의 방 코드를 확인해 주세요.");
-    if (SIGNAL_ERRORS.includes(err.type)) return;
+    // 중개 서버 오류: 방장 연결을 만들기 전이거나 PeerJS가 이 Peer를 없앴으면 이번 시도를 실패로 돌려 다시 시도한다
+    if (SIGNAL_ERRORS.includes(err.type)) { if (peer.destroyed || !J.conn) failAttempt(my, "중개 서버에 접속하지 못했어요. 인터넷 연결을 확인해 주세요."); return; }
     failAttempt(my, `연결 오류(${err.type}).`);
   });
   peer.on("disconnected", () => {

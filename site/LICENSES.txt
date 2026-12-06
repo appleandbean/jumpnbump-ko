@@ -15,8 +15,9 @@
 
 라이브러리
   SDL 2, SDL_mixer 2 (zlib 라이선스), libmodplug (공개 도메인) — Emscripten 포트
-  PeerJS (MIT) — vendor/peerjs.min.js
-  qrcode-generator (MIT, Kazuhiko Arase) — vendor/qrcode.js
+  PeerJS (MIT, Copyright (c) 2015 Michelle Bu and Eric Zhang) — vendor/peerjs.min.js
+  qrcode-generator (MIT, Copyright (c) 2009 Kazuhiko Arase) — vendor/qrcode.js
+  두 라이브러리의 라이선스 원문: vendor/LICENSES-MIT.txt
 
 한글 글꼴(게임 데이터 안의 한글 그림)
   Galmuri (갈무리) — Copyright (c) 2019–2025 Lee Minseo, SIL Open Font License 1.1 — Galmuri-OFL.txt

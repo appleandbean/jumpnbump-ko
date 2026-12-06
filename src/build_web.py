@@ -10,6 +10,10 @@ r"""점프 앤 범프 한글판 — 휴대폰 브라우저(웹어셈블리) 빌�
   빌드하면 모바일\src\ 에 웹용으로 고친 소스 전부(GPL 공개용)와 이 스크립트를 함께 둔다.
   처음 빌드할 때 Emscripten이 SDL2·SDL2_mixer·libmodplug 소스를 GitHub에서 받아 캐시에 둔다.
 원본\ 은 읽지 않는다(한글화 소스만 읽음). 한글화 소스는 바꾸지 않는다(작업 사본에만 고침).
+
+배포 저장소(github.com/appleandbean/jumpnbump-ko)만 받아서 다시 빌드할 때(src\ 는 이미 웹용으로 고친 소스,
+site\game\jnb.data 는 한글판 jumpbump.dat 그 자체):
+  python src/build_web.py --from-src src --data site/game/jnb.data --out site/game --emsdk <emsdk 폴더>
 """
 import hashlib
 import os
@@ -155,9 +159,12 @@ def env():
     py = os.path.join(EMSDK, 'python', '3.13.3_64bit')
     e['PATH'] = os.pathsep.join([em, node, py, e['PATH']])
     e['EMSDK'] = EMSDK
-    e['EM_CONFIG'] = os.path.join(EMSDK, '.emscripten')
-    e['EMSDK_PYTHON'] = os.path.join(py, 'python.exe')
-    e['EMSDK_NODE'] = os.path.join(node, 'node.exe')
+    if os.path.isfile(os.path.join(EMSDK, '.emscripten')):
+        e['EM_CONFIG'] = os.path.join(EMSDK, '.emscripten')
+    if os.path.isfile(os.path.join(py, 'python.exe')):
+        e['EMSDK_PYTHON'] = os.path.join(py, 'python.exe')
+    if os.path.isfile(os.path.join(node, 'node.exe')):
+        e['EMSDK_NODE'] = os.path.join(node, 'node.exe')
     return e
 
 
@@ -190,14 +197,35 @@ def make_work_src():
 
 
 def main():
-    if not os.path.isfile(DAT):
-        raise SystemExit(f'게임 데이터가 없습니다: {DAT} (먼저 build.py)')
-    src_w = make_work_src()
-    os.makedirs(SITE_GAME, exist_ok=True)
-    out_js = os.path.join(SITE_GAME, 'jnb.js')
+    global EMSDK, EMCC
+    import argparse
+    ap = argparse.ArgumentParser(description='점프 앤 범프 한글판 웹 빌드')
+    ap.add_argument('--from-src', help='이미 웹용으로 고친 소스 폴더(배포 저장소의 src)에서 바로 빌드한다(고치기·소스 공개 단계를 건너뜀)')
+    ap.add_argument('--data', default=DAT, help='한글판 jumpbump.dat(배포 저장소에서는 site/game/jnb.data와 같은 파일)')
+    ap.add_argument('--out', default=SITE_GAME, help='jnb.js·jnb.wasm·jnb.data를 둘 폴더')
+    ap.add_argument('--emsdk', default=EMSDK, help='Emscripten SDK 폴더')
+    a = ap.parse_args()
+    EMSDK = os.path.abspath(a.emsdk)
+    em = os.path.join(EMSDK, 'upstream', 'emscripten')
+    EMCC = os.path.join(em, 'emcc.exe') if os.path.isfile(os.path.join(em, 'emcc.exe')) else os.path.join(em, 'emcc')
+    dat, out_dir = os.path.abspath(a.data), os.path.abspath(a.out)
+    if not os.path.isfile(dat):
+        raise SystemExit(f'게임 데이터가 없습니다: {dat} (먼저 build.py)')
+    if a.from_src:
+        src_w = os.path.abspath(a.from_src)
+        # 같은 폴더를 --out으로 줄 때 jnb.data를 자기 자신 위에 덮어쓰지 않게, 데이터를 임시로 복사해 둔다
+        os.makedirs(out_dir, exist_ok=True)
+        tmp_dat = os.path.join(out_dir, '_jumpbump_build.dat')
+        shutil.copyfile(dat, tmp_dat)
+        dat = tmp_dat
+    else:
+        src_w = make_work_src()
+    os.makedirs(out_dir, exist_ok=True)
+    # 출력 폴더에서 상대 경로로 내보낸다: jnb.js 안에 이 PC의 폴더 경로가 들어가지 않고, 어디서 빌드해도 같은 결과
+    cwd = out_dir
     srcs = [os.path.join(src_w, s) for s in GAME_SOURCES] + [os.path.join(src_w, 'jnb_web.c')]
     cmd = [EMCC] + srcs + [
-        '-O2', '-o', out_js, '-I' + src_w,
+        '-O2', '-o', 'jnb.js', '-I' + src_w,
         '-Dstricmp=strcasecmp', '-Dstrnicmp=strncasecmp', '-DNDEBUG', '-DUSE_SDL', '-DUSE_SDL_MIXER=1',
         # 초기화 안 된 지역 변수를 0으로(휴대폰마다 다른 값이 들어가는 일을 막음, 결정론)
         '-ftrivial-auto-var-init=zero', '-fno-strict-aliasing', '-Wno-everything', '-Wimplicit-function-declaration',
@@ -210,15 +238,27 @@ def main():
         '-sINVOKE_RUN=0', '-sEXIT_RUNTIME=0',
         '-sEXPORTED_FUNCTIONS=' + ','.join(EXPORTS),
         '-sEXPORTED_RUNTIME_METHODS=callMain,HEAPU8,FS',
-        '--preload-file', DAT + '@/data/jumpbump.dat',
+        '--preload-file', dat + '@/data/jumpbump.dat',
     ]
     print('emcc 실행 중…(처음이면 SDL2 포트를 받아 빌드하느라 오래 걸림)')
-    r = subprocess.run(cmd, env=env(), cwd=WORK, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    try:
+        r = subprocess.run(cmd, env=env(), cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    finally:
+        if a.from_src:
+            os.remove(dat)
     if r.returncode:
         raise SystemExit(f'빌드 실패\n{r.stdout[-6000:]}\n{r.stderr[-6000:]}')
     warn = [ln for ln in (r.stdout + r.stderr).splitlines() if 'warning' in ln or '>>>' in ln]
     if warn:
         print('경고:\n  ' + '\n  '.join(warn[:40]))
+    if not a.from_src:
+        publish_src(src_w)
+    for fn in ('jnb.js', 'jnb.wasm', 'jnb.data'):
+        p = os.path.join(out_dir, fn)
+        print(f'  {fn}: {os.path.getsize(p):,}바이트  sha1 {hashlib.sha1(open(p, "rb").read()).hexdigest()[:12]}')
+
+
+def publish_src(src_w):
     # GPL: 배포 저장소(모바일\)에 웹용으로 고친 소스 전부와 이 스크립트를 둔다
     pub = os.path.join(MOBILE, 'src')
     if os.path.isdir(pub):
@@ -228,9 +268,6 @@ def main():
     shutil.copytree(src_w, pub, dirs_exist_ok=True)
     shutil.copyfile(os.path.abspath(__file__), os.path.join(pub, 'build_web.py'))
     shutil.copyfile(os.path.join(SRC, 'COPYING'), os.path.join(MOBILE, 'site', 'COPYING-GPL-2.0.txt'))
-    for fn in ('jnb.js', 'jnb.wasm', 'jnb.data'):
-        p = os.path.join(SITE_GAME, fn)
-        print(f'  {fn}: {os.path.getsize(p):,}바이트  sha1 {hashlib.sha1(open(p, "rb").read()).hexdigest()[:12]}')
 
 
 if __name__ == '__main__':

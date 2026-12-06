@@ -169,6 +169,10 @@ function createPad({ root, keyboard = true, esc = false, onChange }) {
   const keysDown = new Map();   // 같은 버튼에 키가 여러 개라 키마다 따로 센다
   const onKey = down => e => {
     if (down && e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;   // 떼기는 늘 받아 키가 눌린 채 남지 않게
+    // 키보드로 고른 화면 단추(방 열기·게임 시작 등)는 Enter·Space로 누를 수 있게 둔다(상단 도구 단추와 패드는 제외)
+    if (down && /^(Enter|NumpadEnter|Space)$/.test(e.code) && e.target && e.target.closest &&
+        e.target.closest("button, a, summary") && !e.target.closest(".tb-btn, .pad") &&
+        e.target.closest("button, a, summary").getClientRects().length) return;   // 숨은 단추에 초점이 남아 있으면 게임 입력으로
     const bit = KEYMAP[e.code];
     if (bit === undefined) return;
     e.preventDefault();

@@ -19,7 +19,7 @@ const Sound = {
     const c = this.ctx();
     if (!c) return;
     if (off) { if (c.state === "running") c.suspend().catch(() => {}); }
-    else if (c.state === "suspended") c.resume().catch(() => {});
+    else if (c.state === "suspended" || c.state === "interrupted") c.resume().catch(() => {});   // 아이폰: 앱 전환 뒤 interrupted
   },
   // 휴대폰은 사용자가 화면을 만질 때만 소리를 켤 수 있으므로, 만질 때마다 멈춘 소리를 다시 켠다
   init() {

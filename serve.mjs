@@ -16,7 +16,7 @@ http.createServer((req, res) => {
   try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch { res.writeHead(400); return res.end(); }
   if (p.endsWith("/")) p += "index.html";
   const f = path.normalize(path.join(pub, p));
-  if (!f.startsWith(pub)) { res.writeHead(403); return res.end(); }
+  if (f !== pub && !f.startsWith(pub + path.sep)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end("404"); }
     res.writeHead(200, { "content-type": MIME[path.extname(f).toLowerCase()] || "application/octet-stream", "content-length": st.size, "cache-control": "no-cache" });
