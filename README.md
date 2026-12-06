@@ -48,7 +48,7 @@
 
 ```
 D:\devtools\emsdk\python\3.13.3_64bit\python.exe -I 한글화작업\build_web.py   # → site\game (jnb.js, jnb.wasm, jnb.data) + src\
-node 한글화작업\web\make_icons.mjs 모바일site                                  # 홈 화면 아이콘(메뉴 화면에서)
+node 한글화작업\web\make_icons.mjs 모바일\site                                  # 홈 화면 아이콘(메뉴 화면에서)
 ```
 
 Emscripten: `D:\devtools\emsdk`(7.0.3), SDL2·SDL2_mixer·libmodplug 포트. 게임 데이터는 PC 한글판 빌드 결과 `게임\data\jumpbump.dat`을 넣는다(먼저 `한글화작업\build.py`). 다시 빌드해 `jnb.wasm`이 바뀌면 `common.js`의 `GAME_BUILD`를 바꾼다.
