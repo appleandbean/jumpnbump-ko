@@ -1,0 +1,4 @@
+*.wasm binary
+*.data binary
+*.png binary
+*.dat binary

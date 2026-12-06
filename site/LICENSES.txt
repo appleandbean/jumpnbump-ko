@@ -1,0 +1,23 @@
+점프 앤 범프 한글판 — 휴대폰 브라우저판 출처·라이선스
+
+원작 게임
+  Jump 'n Bump — Copyright (C) 1998 Brainchild Design (http://brainchilddesign.com/)
+  SDL 포팅: Chuck Mason, Florian Schulze, Côme Chilliet 외 (원작 AUTHORS 파일 참고)
+  공식 홈페이지: https://libregames.gitlab.io/jumpnbump
+  GNU General Public License 2.0 또는 그 뒤 판 — COPYING-GPL-2.0.txt
+  이 사이트의 게임(game/jnb.js, game/jnb.wasm, game/jnb.data)은 위 게임을 한국어로 옮기고(수정 및 번역: 윤 원 진)
+  휴대폰 브라우저용으로 고친 것입니다. 비공식 번역판입니다.
+
+소스 코드 (GPL)
+  웹용으로 고친 게임 소스 전부, 웹 연결 코드(jnb_web.c, jnb_lib.js), 빌드 스크립트(build_web.py)는
+  이 사이트 저장소의 src/ 폴더에 있습니다. 같은 GPL 2.0(또는 그 뒤 판)으로 공개합니다.
+  https://github.com/appleandbean/jumpnbump-ko
+
+라이브러리
+  SDL 2, SDL_mixer 2 (zlib 라이선스), libmodplug (공개 도메인) — Emscripten 포트
+  PeerJS (MIT) — vendor/peerjs.min.js
+  qrcode-generator (MIT, Kazuhiko Arase) — vendor/qrcode.js
+
+한글 글꼴(게임 데이터 안의 한글 그림)
+  Galmuri (갈무리) — Copyright (c) 2019–2025 Lee Minseo, SIL Open Font License 1.1 — Galmuri-OFL.txt
+  https://github.com/quiple/galmuri
