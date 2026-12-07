@@ -134,6 +134,7 @@ int menu(void)
 						}
 						player[c1].enabled = 1;
 					}
+					if (jnb_web_seated(c1)) player[c1].enabled = 1; /* 웹: 방에 있는 토끼는 모두 참가 */
 					if (!player[c1].action_up) {
 						if (player[c1].y_add < 0) {
 							player[c1].y_add += 32768;

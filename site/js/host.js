@@ -38,6 +38,7 @@ function startGame() {
 }
 
 const frameIn = new Uint8Array(MAXP);
+const SEATED = 0x10;
 let last = 0, acc = 0;
 function hostLoop(now) {
   if (Game.dead) return;
@@ -50,8 +51,9 @@ function hostLoop(now) {
   const f0 = Game.frame, hs = [];
   while (acc >= FRAME_MS) {
     acc -= FRAME_MS;
-    frameIn[0] = (hostPadMask | hostLatch) & 0x0f;   // 게임이 쓰는 비트(왼쪽·오른쪽·점프·ESC)만
-    for (let i = 1; i < MAXP; i++) frameIn[i] = (S.masks[i] | S.latch[i]) & ~(1 << PB.ESC);   // ESC는 방장만
+    // 비트 0~3 = 왼쪽·오른쪽·점프·ESC(ESC는 방장만), 비트 4 = 이 자리에 사람이 있음(메뉴에서 경기가 시작되면 모두 참가)
+    frameIn[0] = ((hostPadMask | hostLatch) & 0x0f) | SEATED;
+    for (let i = 1; i < MAXP; i++) frameIn[i] = ((S.masks[i] | S.latch[i]) & 0x07) | (S.slots[i] ? SEATED : 0);
     hostLatch = 0; S.latch.fill(0);
     S.log.push(frameIn);
     Game.step(S.log.a, (S.log.n - 1) * REC, acc < FRAME_MS);

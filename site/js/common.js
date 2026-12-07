@@ -9,10 +9,10 @@ const RABBITS = ["도트", "지피", "피즈", "미지"];                     //
 const PLAYER_COLORS = ["#f2f2f2", "#e0a050", "#a8a8b8", "#d8b890"];   // 게임 속 토끼 색(흰·주황·회색·연갈색)
 
 // 페이지 버전(정수, 올릴 때마다 1씩). 방장과 참가자가 다르면 참가자가 알아서 새로 불러온다.
-const APP_BUILD = 3;
+const APP_BUILD = 4;
 const APP_VERSION_TEXT = "2026-12-07 #" + APP_BUILD + " (각자 실행)";
 // 게임 파일(jnb.js·jnb.wasm·jnb.data) 버전: 다시 빌드하면 바꾼다(휴대폰에 남은 옛 파일을 쓰지 않게)
-const GAME_BUILD = "g3";
+const GAME_BUILD = "g4";
 
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 헷갈리는 0/O, 1/I/L 제외
 const PEER_PREFIX = "jnbko-v1-";

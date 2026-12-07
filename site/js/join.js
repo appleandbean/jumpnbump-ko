@@ -308,7 +308,7 @@ function onHostMessage(msg) {
   J.lastPong = Date.now();   // 긴 기록을 받는 동안 pong이 뒤로 밀려도 끊긴 것으로 보지 않는다
   if (msg.t === "ls") { J.waiting = false; return void onLs(msg); }
   if (msg.t === "fr") return onFrames(msg);
-  if (msg.t === "wait") { J.waiting = true; showLoading("방장이 '게임 시작'을 누르기를 기다리는 중… (메뉴 화면에서 내 토끼를 오른쪽 통나무 너머로 보내면 경기에 나가요)"); return; }
+  if (msg.t === "wait") { J.waiting = true; showLoading("방장이 '게임 시작'을 누르기를 기다리는 중… (메뉴 화면에서 누구든 한 마리가 오른쪽 끝으로 나가면 모두 함께 경기에 나가요)"); return; }
   if (msg.t === "seat") {
     if (!checkVersion(msg.ver | 0)) return;
     J.seat = msg.slot;

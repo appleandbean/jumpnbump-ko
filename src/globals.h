@@ -68,6 +68,7 @@ int jnb_web_sysupdate(void);
 void jnb_web_wait_start(void);
 void jnb_web_srand(unsigned int s);
 int jnb_web_rand(void);
+int jnb_web_seated(int p);
 /* USE_NET 없이 빌드하면 선언이 빠진다(토끼를 밟은 점수 처리 경로라 맞는 선언이 꼭 필요) */
 void serverSendKillPacket(int killer, int victim);
 extern int jnb_web_muted;

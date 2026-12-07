@@ -23,7 +23,7 @@ extern void jnb_js_wait(void);
 
 static int web_mode = 0;          /* 0 시작 전, 1 시작 대기(시드 기다림), 2 진행 중(프레임 경계에서 멈춤) */
 static unsigned int web_frame = 0; /* 지나간 프레임 경계 수 */
-static unsigned char web_in[JNB_MAX_PLAYERS];  /* 다음 프레임 입력: 비트 0 왼쪽, 1 오른쪽, 2 점프, 3 ESC */
+static unsigned char web_in[JNB_MAX_PLAYERS];  /* 다음 프레임 입력: 비트 0 왼쪽, 1 오른쪽, 2 점프, 3 ESC, 4 방에 있는 자리 */
 static unsigned long long web_rs = 0;          /* rnd 전용 난수 상태 */
 int jnb_web_muted = 0;            /* 1이면 소리 출력을 0으로(sound.c mix_sound 끝에서) */
 
@@ -61,6 +61,13 @@ static void web_apply_input(void)
 	}
 	/* ESC(경기 끝내기·점수판 넘기기)는 1P(방장)만 */
 	addkey(1 | ((web_in[0] >> 3) & 1 ? 0 : 0x8000));
+}
+
+/* 이 자리에 사람이 있는지(방장이 프레임마다 입력 기록에 실어 보냄 → 모든 휴대폰이 같은 프레임에 같은 값).
+   메뉴에서 경기가 시작될 때 방에 있는 토끼는 통나무를 넘지 않았어도 모두 경기에 나간다(웹판 규칙). */
+int jnb_web_seated(int p)
+{
+	return p >= 0 && p < JNB_MAX_PLAYERS && ((web_in[p] >> 4) & 1);
 }
 
 /* 원래 intr_sysupdate() 대신: 한 번 = 한 프레임 */

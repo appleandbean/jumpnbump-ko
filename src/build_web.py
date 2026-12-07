@@ -93,10 +93,17 @@ PATCHES = [
      'void jnb_web_wait_start(void);\n'
      'void jnb_web_srand(unsigned int s);\n'
      'int jnb_web_rand(void);\n'
+     'int jnb_web_seated(int p);\n'
      '/* USE_NET 없이 빌드하면 선언이 빠진다(토끼를 밟은 점수 처리 경로라 맞는 선언이 꼭 필요) */\n'
      'void serverSendKillPacket(int killer, int victim);\n'
      'extern int jnb_web_muted;\n'
      '#endif\n'),
+    # 웹판 규칙: 메뉴에서 한 마리가 오른쪽 끝으로 나가 경기가 시작되면, 통나무를 넘은 토끼(원작)뿐 아니라
+    # 방에 있는 사람의 토끼도 모두 경기에 나간다(입력 기록 비트 4 = 자리에 사람이 있음)
+    ('menu.c', '\t\t\t\t\t\tplayer[c1].enabled = 1;\n\t\t\t\t\t}\n\t\t\t\t\tif (!player[c1].action_up) {',
+     '\t\t\t\t\t\tplayer[c1].enabled = 1;\n\t\t\t\t\t}\n'
+     '\t\t\t\t\tif (jnb_web_seated(c1)) player[c1].enabled = 1; /* 웹: 방에 있는 토끼는 모두 참가 */\n'
+     '\t\t\t\t\tif (!player[c1].action_up) {'),
     # 네트워크 모드는 쓰지 않는다(USE_NET 없이 빌드): 미리 선언이 없어 생기는 오류만 막음
     ('network.c', 'static int buggered_off = 0;\n', 'static int buggered_off = 0;\nvoid processKillPacket(NetPacket *pkt);\n'),
     # 시드는 페이지가 준다(jnb_seed)
