@@ -9,7 +9,7 @@ const RABBITS = ["도트", "지피", "피즈", "미지"];                     //
 const PLAYER_COLORS = ["#f2f2f2", "#e0a050", "#a8a8b8", "#d8b890"];   // 게임 속 토끼 색(흰·주황·회색·연갈색)
 
 // 페이지 버전(정수, 올릴 때마다 1씩). 방장과 참가자가 다르면 참가자가 알아서 새로 불러온다.
-const APP_BUILD = 2;
+const APP_BUILD = 3;
 const APP_VERSION_TEXT = "2026-12-07 #" + APP_BUILD + " (각자 실행)";
 // 게임 파일(jnb.js·jnb.wasm·jnb.data) 버전: 다시 빌드하면 바꾼다(휴대폰에 남은 옛 파일을 쓰지 않게)
 const GAME_BUILD = "g3";
@@ -133,8 +133,10 @@ const WakeLock = {
 
 function fullscreenSupported() { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); }
 function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+// 전체 화면은 사용자가 직접 누를 때만 부른다(기준서 S15): 브라우저가 부를 때마다 "전체 화면을 종료하려면…" 알림을
+// 띄워 게임을 가리므로 화면 터치·게임 시작·재입장마다 자동으로 다시 부르지 않는다. 홈 화면 앱이면 아예 부르지 않는다.
 async function enterFullscreen() {
-  if (!fullscreenSupported() || isFullscreen()) return;
+  if (!fullscreenSupported() || isFullscreen() || isStandalone()) return;
   const el = document.documentElement;
   try {
     if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
@@ -154,30 +156,8 @@ function isStandalone() {
   catch { return false; }
 }
 
-// 게임 중 전체 화면 유지: 브라우저는 '화면을 만진 순간'에만 전체 화면을 허락한다(게임패드 버튼은 해당 안 됨).
-// → 전체 화면이 아니면 게임 화면을 만질 때 다시 켜고, 패드만 쓰는 사람을 위해 화면 위에 안내 단추를 띄운다.
-const FullscreenKeeper = {
-  userLeft: false,
-  init() {
-    if (!fullscreenSupported() || isStandalone() || this.btn) return;
-    const btn = this.btn = document.createElement("button");
-    btn.type = "button"; btn.id = "fsHint"; btn.className = "fs-hint hidden";
-    btn.textContent = "⛶ 여기를 눌러 전체 화면(주소창 숨기기)";
-    btn.addEventListener("click", () => { this.userLeft = false; enterFullscreen(); });
-    document.body.appendChild(btn);
-    const playing = () => document.body.classList.contains("playing") && !document.querySelector(".sheet:not(.hidden)");
-    const update = () => btn.classList.toggle("hidden", isFullscreen() || this.userLeft || !playing());
-    document.addEventListener("fullscreenchange", update);
-    document.addEventListener("webkitfullscreenchange", update);
-    window.addEventListener("pointerup", e => {
-      if (this.userLeft || isFullscreen() || !playing()) return;
-      if (e.target.closest && e.target.closest(".tb, .sheet, #fsHint")) return;
-      enterFullscreen();
-    }, true);
-    setInterval(update, 1000);
-    update();
-  },
-};
+// 예전의 '화면을 만지면 전체 화면 다시 켜기'와 '⛶ 여기를 눌러 전체 화면' 배너는 없앴다(기준서 S15). 상단 ⛶ 단추만 남김.
+const FullscreenKeeper = { userLeft: false, init() {} };
 
 function toast(msg, ms = 2200) {
   let t = $("toast");

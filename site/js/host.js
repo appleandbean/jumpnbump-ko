@@ -34,8 +34,6 @@ function startGame() {
   $("inviteSheet").classList.add("hidden");
   updateLobby();
   for (const g of allGuests()) if (g.wantSync) syncGuest(g, g.wantSync.have, g.wantSync.sid);
-  if (!SOLO) toast("메뉴 화면에서 각자 토끼를 오른쪽 통나무 너머로 보내세요. 한 마리가 오른쪽 끝으로 나가면 경기가 시작돼요", 7000);
-  else toast("토끼를 오른쪽 통나무 너머로 보내 오른쪽 끝으로 나가면 경기가 시작돼요", 5000);
   requestAnimationFrame(hostLoop);
 }
 
@@ -402,12 +400,6 @@ if (SOLO) {
 } else pushRoster();
 if (STATS) $("stats").classList.remove("hidden");
 
-// 방장 화면이 가려지면(다른 앱·화면 꺼짐) 모두의 게임이 멈춘다: 돌아왔을 때 알린다
-let hiddenWithGuests = false;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { hiddenWithGuests = Game.started && allGuests().length > 0; return; }
-  if (hiddenWithGuests) toast("방장 화면이 가려지면 모두의 게임이 멈춥니다", 4000);
-  hiddenWithGuests = false;
-});
+// "방장 화면이 가려지면 모두의 게임이 멈춥니다"는 방을 열 때 대기 화면에만 적는다(게임 화면 위에는 띄우지 않음, 기준서 S15)
 $("verText").textContent = APP_VERSION_TEXT;
 window.__host = S;

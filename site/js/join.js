@@ -308,7 +308,7 @@ function onHostMessage(msg) {
   J.lastPong = Date.now();   // 긴 기록을 받는 동안 pong이 뒤로 밀려도 끊긴 것으로 보지 않는다
   if (msg.t === "ls") { J.waiting = false; return void onLs(msg); }
   if (msg.t === "fr") return onFrames(msg);
-  if (msg.t === "wait") { J.waiting = true; showLoading("방장이 '게임 시작'을 누르기를 기다리는 중…"); return; }
+  if (msg.t === "wait") { J.waiting = true; showLoading("방장이 '게임 시작'을 누르기를 기다리는 중… (메뉴 화면에서 내 토끼를 오른쪽 통나무 너머로 보내면 경기에 나가요)"); return; }
   if (msg.t === "seat") {
     if (!checkVersion(msg.ver | 0)) return;
     J.seat = msg.slot;
@@ -320,7 +320,7 @@ function onHostMessage(msg) {
       b.style.setProperty("--c", PLAYER_COLORS[msg.slot]);
       b.classList.add("on");
       pad.setEnabled(true);
-      toast(`${msg.slot + 1}P(${RABBITS[msg.slot]})로 들어왔어요. 메뉴 화면에서 내 토끼를 오른쪽 통나무 너머로 보내면 경기에 나가요`, 6000);
+      toast(`${msg.slot + 1}P(${RABBITS[msg.slot]})로 들어왔어요`);
     } else {
       b.textContent = "관전";
       b.classList.remove("on");
