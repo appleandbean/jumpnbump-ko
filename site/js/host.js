@@ -17,6 +17,8 @@ const S = {
   hashes: new Map(),           // 프레임 → 상태 요약
   sid: "",                     // 이번 판 번호(방장이 게임을 새로 켜면 바뀜)
   seed: 0,                     // 이번 판 시드(모두 같은 시드로 켠다)
+  // 경기장(맵). 주소의 ?map=<id>가 있으면 그것, 없으면 이 휴대폰이 지난번에 고른 맵
+  map: validMap(new URLSearchParams(location.search).get("map") ?? lsGet("map", "")),
   muted: START_MUTED || lsGet("hostMuted") === "1",
 };
 const MAX_SPECTATORS = 3;
@@ -24,13 +26,34 @@ const INPUT_TIMEOUT = 1200;
 let hostPadMask = 0, hostLatch = 0;
 
 // ───────── 2. 게임 진행(16ms 간격, 62.5프레임/초 — 원작과 같음) ─────────
-function startGame() {
-  if (Game.started) return;
+let starting = false;
+function lockMapSelects(on) { for (const id of ["mapSel", "lobbyMap", "menuMap"]) if ($(id)) $(id).disabled = on; }
+async function startGame() {
+  if (Game.started || starting) return;
+  starting = true;
+  lockMapSelects(true);   // 맵을 받는 동안 고른 맵이 바뀌면 다른 맵으로 시작하게 되므로 잠근다
+  $("loading").textContent = `경기장(${mapName(S.map)}) 준비 중…`;
+  $("loading").classList.remove("hidden");
+  try { await Game.useMap(S.map); }
+  catch (e) {
+    starting = false;
+    lockMapSelects(false);
+    console.warn(e);
+    const why = (e.message || e) + " 인터넷 연결을 확인하고 다시 눌러 주세요.";
+    $("loading").textContent = why;
+    toast(why, 7000);     // 대화창 위에 보이게
+    if (SOLO) { $("startBtn").textContent = "다시 시도"; $("startSheet").classList.remove("hidden"); }
+    else if ($("lobbyStart")) $("lobbyStart").textContent = "다시 시도 · 게임 시작";
+    return;
+  }
+  starting = false;
+  if ($("menuMap")) $("menuMap").disabled = false;   // 게임 중에는 메뉴에서 바꾸기(새 판)만
   S.sid = randomId(6);
   S.seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 0;
   if (!Game.start(S.seed)) return;
   $("loading").classList.add("hidden");
   $("lobbyStart") && ($("lobbyStart").disabled = true);
+  $("lobbyMap") && ($("lobbyMap").disabled = true);
   $("inviteSheet").classList.add("hidden");
   updateLobby();
   for (const g of allGuests()) if (g.wantSync) syncGuest(g, g.wantSync.have, g.wantSync.sid);
@@ -74,10 +97,10 @@ function hostLoop(now) {
 //  - 같은 판을 이미 돌리던 친구(다시 연결): 돌린 데 다음부터
 //  - 처음 온 친구: 시드 + 처음부터 기록 전부. 친구 휴대폰은 이를 빠르게 돌려 따라온다
 function syncGuest(g, have, sid) {
-  if (!Game.started) { g.wantSync = { have, sid }; send(g, { t: "wait" }); return; }
+  if (!Game.started) { g.wantSync = { have, sid }; send(g, { t: "wait", map: S.map }); return; }
   g.wantSync = null;
   const from = sid === S.sid && have > 0 && have <= S.log.length ? have : 0;
-  send(g, { t: "ls", sid: S.sid, seed: S.seed, from });
+  send(g, { t: "ls", sid: S.sid, seed: S.seed, map: Game.map, from });
   for (let f = from; f < S.log.length; f += CHUNK) {
     const n = Math.min(CHUNK, S.log.length - f);
     const msg = { t: "fr", f, m: S.log.slice(f, f + n) };
@@ -87,6 +110,34 @@ function syncGuest(g, have, sid) {
     send(g, msg);
   }
   g.synced = true;
+}
+
+// ───────── 경기장(맵) 고르기 ─────────
+// 게임을 켜기 전에는 고른 맵을 바로 쓰고 친구 휴대폰도 미리 받아 둔다. 켠 뒤에 바꾸면 이 페이지를 다시 불러 새 판으로 시작한다
+// (친구들은 방장이 새로고침했을 때처럼 알아서 다시 맞춘다).
+function curMap() { return Game.started ? Game.map : S.map; }
+function setMap(id) {
+  if (starting || Game.started) return;
+  S.map = validMap(id);
+  lsSet("map", S.map);
+  // 주소에도 남긴다(이 휴대폰에 저장이 막혀 있어도 새로고침하면 같은 맵)
+  { const q = new URLSearchParams(location.search); if (S.map) q.set("map", S.map); else q.delete("map"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+  for (const sid of ["mapSel", "lobbyMap", "menuMap"]) if ($(sid)) $(sid).value = S.map;
+  Game.fetchMap(S.map).catch(e => console.warn(e));      // 미리 받아 두기
+  if (!Game.started) for (const g of allGuests()) send(g, { t: "map", map: S.map });
+  updateLobby();
+}
+function changeMapAfterStart(id) {
+  id = validMap(id);
+  if (id === Game.map) return;
+  const msg = SOLO ? `경기장을 '${mapName(id)}'(으)로 바꿔 처음부터 다시 시작할까요?`
+    : `경기장을 '${mapName(id)}'(으)로 바꿔 새 판을 시작할까요? 친구들 휴대폰도 자동으로 다시 맞춰집니다(점수는 처음부터).`;
+  if (!confirm(msg)) { $("menuMap").value = Game.map; return; }
+  lsSet("map", id);
+  // 고른 맵을 주소에 실어 다시 불러온다(저장이 막힌 브라우저에서도 바뀐 맵으로)
+  const q = new URLSearchParams(location.search);
+  if (id) q.set("map", id); else q.delete("map");
+  location.replace(location.pathname + (q.toString() ? "?" + q : ""));
 }
 
 // ───────── 3. 방(P2P) ─────────
@@ -190,8 +241,8 @@ function onGuestMessage(g, msg) {
   switch (msg.t) {
     case "hello": {
       // 같은 연결이 인사를 또 보내면 이미 준 자리를 다시 알려 주기만 한다(자리 두 개를 차지하지 않게)
-      if (g.slot > 0 && S.slots[g.slot] === g) { send(g, { t: "seat", slot: g.slot, ver: APP_BUILD }); break; }
-      if (g.conn && S.spectators.get(g.conn.peer) === g) { send(g, { t: "seat", slot: -1, ver: APP_BUILD }); break; }
+      if (g.slot > 0 && S.slots[g.slot] === g) { send(g, { t: "seat", slot: g.slot, ver: APP_BUILD, map: curMap() }); break; }
+      if (g.conn && S.spectators.get(g.conn.peer) === g) { send(g, { t: "seat", slot: -1, ver: APP_BUILD, map: curMap() }); break; }
       g.cid = String(msg.cid || randomId()).slice(0, 40);
       g.name = String(msg.name || "친구").slice(0, 12);
       if ((msg.ver | 0) > APP_BUILD) toast(`${g.name} 님 휴대폰이 더 새 버전이에요. 이 휴대폰 페이지를 새로고침해 주세요`, 6000);
@@ -208,11 +259,11 @@ function onGuestMessage(g, msg) {
       if (slot > 0) {
         S.slots[slot] = g; g.slot = slot;
         S.reserved.delete(g.cid);
-        send(g, { t: "seat", slot, ver: APP_BUILD });
+        send(g, { t: "seat", slot, ver: APP_BUILD, map: curMap() });
         toast(`${g.name} 님이 ${slot + 1}P(${RABBITS[slot]})로 들어왔어요`);
       } else if (S.spectators.size < MAX_SPECTATORS) {
         S.spectators.set(g.conn.peer, g);
-        send(g, { t: "seat", slot: -1, ver: APP_BUILD });
+        send(g, { t: "seat", slot: -1, ver: APP_BUILD, map: curMap() });
         toast(`${g.name} 님이 관전으로 들어왔어요`);
       } else {
         send(g, { t: "full" });
@@ -311,7 +362,7 @@ function updateLobby() {
   }
   // 중개 서버에 붙어 있을 때만 방 표시(재연결 중·오류 문구는 openRoom이 둔 것을 그대로)
   if (!S.peer || !S.peer.open) return;
-  if (!Game.started) setNet(`방 ${S.code} · 시작 대기`, "wait");
+  if (!Game.started) setNet(`방 ${S.code} · ${mapName(S.map)} · 시작 대기`, "wait");
   else setNet(`방 ${S.code} · ${n}명`, "ok");
 }
 
@@ -355,8 +406,10 @@ $("startBtn").addEventListener("click", () => {
   WakeLock.init();
   Sound.init();
   Sound.setMuted(S.muted);
+  Game.fetchMap(S.map).catch(e => console.warn(e));   // 게임 파일과 함께 맵 파일도 받기 시작
   if (SOLO) {
-    bootGame(startGame);
+    if (Game.ready) startGame();    // 맵을 받지 못해 다시 누른 경우
+    else bootGame(startGame);
     return;
   }
   // 방 만들기: 게임 파일을 받는 동안 방을 열고, 친구들이 들어오면 방장이 '게임 시작'
@@ -373,7 +426,12 @@ if (!SOLO) {
   $("lobbyStart").addEventListener("click", () => { if (Game.ready) startGame(); });
   $("inviteBtn").addEventListener("click", () => openSheet("inviteSheet"));
 }
-$("menuBtn").addEventListener("click", () => openSheet("menuSheet"));
+$("menuBtn").addEventListener("click", () => { $("menuMap").value = curMap(); openSheet("menuSheet"); });
+fillMapSelect($("mapSel"), S.map);
+fillMapSelect($("menuMap"), S.map);
+$("mapSel").addEventListener("change", e => setMap(e.target.value));
+$("menuMap").addEventListener("change", e => { if (Game.started) changeMapAfterStart(e.target.value); else setMap(e.target.value); });
+if ($("lobbyMap")) { fillMapSelect($("lobbyMap"), S.map); $("lobbyMap").addEventListener("change", e => setMap(e.target.value)); }
 $("fsBtn").addEventListener("click", toggleFullscreen);
 $("muteBtn").addEventListener("click", () => {
   S.muted = !S.muted;

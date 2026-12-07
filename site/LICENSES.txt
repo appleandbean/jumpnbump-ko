@@ -8,8 +8,17 @@
   이 사이트의 게임(game/jnb.js, game/jnb.wasm, game/jnb.data)은 위 게임을 한국어로 옮기고(수정 및 번역: 윤 원 진)
   휴대폰 브라우저용으로 고친 것입니다. 비공식 번역판입니다.
 
+추가 경기장 (game/maps/*.dat)
+  데비안 꾸러미 jumpnbump-levels 20191112 (https://packages.debian.org/sid/jumpnbump-levels)
+  Copyright (C) 1998 여러 작가(Various Authors), GNU General Public License 2.0 또는 그 뒤 판.
+  원래 원작 팬 사이트(jumpbump.mine.nu, 지금은 닫힘)에 있던 맵을 데비안 관리자들이 모아 관리하는 것입니다.
+  이 사이트에는 15개 가운데 10개(blutopia, castle2, crystal2, green, iceberg, newarena, rabtown,
+  stilts, terra, topsy)를 넣었습니다. 메뉴·글꼴은 한글판 것을 쓰고, 배경의 돌판 이름은 한글로 바꿨습니다.
+  다른 회사 게임의 캐릭터·그림을 그대로 따온 5개(bubble100, kirbydm1, mariodm1, mslug3, smb1)는 넣지 않았습니다.
+  넣은 10개 맵의 원본(src/maps/levels/)과 변환 스크립트(src/maps/build_maps.py)는 저장소에 있습니다.
+
 소스 코드 (GPL)
-  웹용으로 고친 게임 소스 전부, 웹 연결 코드(jnb_web.c, jnb_lib.js), 빌드 스크립트(build_web.py)는
+  웹용으로 고친 게임 소스 전부, 웹 연결 코드(jnb_web.c, jnb_lib.js), 빌드 스크립트(build_web.py, build_maps.py)는
   이 사이트 저장소의 src/ 폴더에 있습니다. 같은 GPL 2.0(또는 그 뒤 판)으로 공개합니다.
   https://github.com/appleandbean/jumpnbump-ko
 

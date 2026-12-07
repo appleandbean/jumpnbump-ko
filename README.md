@@ -28,8 +28,10 @@
 | `site/js/common.js` | 버전(`APP_BUILD`·`GAME_BUILD`), 연결 설정, 방 코드, QR, 전체 화면, 화면 꺼짐 방지, 토끼 이름 등 |
 | `site/js/turn.js` | TURN 중계 설정(슈퍼 마리오 워·Z-Arcade와 같은 계정) |
 | `site/game/` | `jnb.js`, `jnb.wasm`(게임, 약 930KB), `jnb.data`(한글판 `jumpbump.dat`) — `한글화작업\build_web.py`가 만든다 |
+| `site/game/maps/` | 추가 경기장 10곳(`<id>.dat`, 하나에 약 0.37~0.41MB) — `한글화작업\build_maps.py`가 만든다(아래 「경기장」) |
 | `site/LICENSES.txt`, `COPYING-GPL-2.0.txt`, `Galmuri-OFL.txt` | 출처·라이선스 |
 | `src/` | **GPL 소스**: 웹용으로 고친 게임 소스 전부(한글판 + 웹 패치 적용본), 웹 연결 코드 `jnb_web.c`·`jnb_lib.js`, 빌드 스크립트 `build_web.py` |
+| `src/maps/` | 추가 경기장 재료: 넣은 10개 맵의 원본 `levels/<id>.dat.bz2`(SHA256은 스크립트에), 데비안 저작권 파일, 변환 스크립트 `build_maps.py`, 글꼴 도우미 `hl_font.py`, `Galmuri7.bdf`. 원본 꾸러미 `.deb`는 뺀 5개 맵도 담고 있어 올리지 않는다(작업 PC `한글화작업\추가맵\`) |
 | `serve.mjs` | 이 PC에서 시험하는 정적 서버(http://localhost:8097/) |
 
 ## 게임 쪽(한글화작업\web\jnb_web.c, build_web.py의 패치)
@@ -43,6 +45,35 @@
 - **소리**: SDL_mixer(mod 음악) + 원작 효과음 믹서 그대로. 소리 끔(🔇·따라잡기)은 섞은 결과를 0으로 바꾸고 소리 장치를 멈춘다(게임 진행에는 영향 없음). 음악 페이드아웃(`Mix_FadeOutMusic`)은 다 끝날 때까지 `SDL_Delay`로 기다려 프레임 경계 밖에서 멈추므로 즉시 멈춤(`Mix_HaltMusic`)으로 바꿨다.
 - **웹에서 막은 것**: 메뉴의 ESC(게임 끝내기 — 브라우저에서는 끝낼 곳이 없음). 경기 중 ESC(경기 끝 → 점수판)와 점수판의 ESC(메뉴로)는 원작대로 방장만.
 - `network.c`의 `serverSendKillPacket` 등이 선언 없이 불려 wasm에서 함수 형식이 달라 멈추던 문제를 선언 추가로 막았다(네트워크 모드는 쓰지 않지만 토끼를 밟을 때 불림).
+
+## 경기장(추가 맵)
+
+원작 `jumpbump.dat`에는 맵이 하나뿐이다. 원작 팬 사이트(jumpbump.mine.nu, 지금은 닫힘)에 있던 추가 맵을 데비안이 `jumpnbump-levels`(1998 여러 작가, **GPL-2.0 이상**)로 모아 관리한다. 그 15개 가운데 10개를 넣었다.
+
+| id | 이름 | 맵에서 가져온 것 |
+|---|---|---|
+| (없음) | 원작 맵 | — |
+| blutopia | 블루토피아 | 배경·앞가림·배치 |
+| castle2 | 성 | 〃 |
+| crystal2 | 연필 그림 | 〃 |
+| green | 초록 언덕 | 〃 |
+| iceberg | 빙산 | 〃 |
+| newarena | 새 경기장 | 〃 |
+| rabtown | 토끼 마을 | 〃 + 파리 소리 |
+| stilts | 장대 마을 | 〃 |
+| terra | 정글 | 〃 + 토끼·물체·숫자 그림, 용수철 소리 |
+| topsy | 뒤죽박죽 | 〃 |
+
+- **뺀 5개**: `mariodm1`·`smb1`(슈퍼 마리오), `kirbydm1`(커비), `mslug3`(메탈슬러그), `bubble100`(버블보블). 다른 회사 게임의 캐릭터·그림을 그대로 따온 팬 맵이라, 꾸러미의 GPL 표기와 별개로 그 그림의 권리는 원래 회사에 있다.
+- **한글판으로 만들기**(`build_maps.py`): 추가 맵 `.dat`는 게임 데이터 전체를 통째로 담고 있다. 그래서 한글판 `jumpbump.dat`를 바탕으로 맵 쪽 항목(`level.pcx`·`mask.pcx`·`levelmap.txt`와 맵이 바꾼 그림·소리)만 맵 것으로 바꾸고, 메뉴(`menu.pcx`·`menumask.pcx`)·한글 글꼴(`font.gob`)·`calib.dat`은 한글판 것을 둔다. 배경 오른쪽 돌판의 영문 이름(DOTT/JIFFY/FIZZ/MIJJI)은 지우고 Galmuri7로 도트·지피·피즈·미지를 그린다.
+  - 원작 꼴 돌판: 블루토피아의 영문 글자 자리를 틀로 위아래로 맞춰 지운다(맵마다 글자 색이 다르고, 토끼 마을은 한 줄 위).
+  - 다른 꼴 돌판(정글): 글자 줄을 찾아 지우고 가운데에 그린다.
+  - 몇 번 돌려도 결과가 같다(두 번 빌드해 바이트 비교).
+  - 추가 맵 배경의 점수 칸에는 `00`이 그려져 있다(맵 원래 그림). 빈자리 칸에도 `00`이 보이는 것은 그 때문이다.
+- **고르기**: 방장이 「방 열기」 전(또는 초대 화면에서 게임 시작 전) 경기장을 고른다. 혼자 하기도 같다. 고른 맵은 휴대폰에 기억된다. 주소에 `?map=<id>`를 붙여도 된다.
+  - 친구 휴대폰은 들어올 때 방장이 고른 맵을 알고 미리 받아 둔다. 방장이 게임을 시작하면 `ls`(시작 신호)의 `map`으로 같은 맵을 켜고, 늦게 온 친구도 같은 맵으로 처음부터 따라온다.
+  - 게임 중 메뉴(☰)에서 바꾸면 방장 페이지를 다시 불러 새 판이 된다. 친구들은 방장 새로고침 때와 같이 자동으로 다시 맞춘다.
+- **웹어셈블리는 다시 빌드하지 않았다**: 원작에 다른 맵을 여는 실행 옵션 `-dat 파일`이 있다. 페이지가 `callMain(["-dat", "/map.dat"])`로 켜고, 시작 신호를 주기 직전에 고른 맵을 `/map.dat`에 써 둔다. 게임은 `main()` 맨 앞에서 시드를 기다린 뒤에 데이터 파일을 읽는다. 원작 맵은 `game/jnb.data`(= `/data/jumpbump.dat`)를 그대로 복사해 쓴다.
 
 ## 빌드
 
@@ -58,6 +89,15 @@ python src/build_web.py --from-src src --data site/game/jnb.data --out site/game
 ```
 
 이 방법으로 빌드한 jnb.js·jnb.wasm·jnb.data가 게시본과 바이트 단위로 같은 것을 확인했습니다(Emscripten 7.0.3).
+
+추가 경기장(Python 3 + Pillow):
+
+```
+py -B -I 한글화작업\build_maps.py                                        # 작업 PC: → site\game\maps + src\maps
+python src/maps/build_maps.py --data site/game/jnb.data --out site/game/maps   # 이 저장소만으로
+```
+
+저장소만으로 만든 결과도 게시본과 바이트 단위로 같습니다.
 
 Emscripten: `D:\devtools\emsdk`(7.0.3), SDL2·SDL2_mixer·libmodplug 포트. 게임 데이터는 PC 한글판 빌드 결과 `게임\data\jumpbump.dat`을 넣는다(먼저 `한글화작업\build.py`). 다시 빌드해 `jnb.wasm`이 바뀌면 `common.js`의 `GAME_BUILD`를 바꾼다.
 
@@ -96,6 +136,7 @@ Emscripten: `D:\devtools\emsdk`(7.0.3), SDL2·SDL2_mixer·libmodplug 포트. 게
 
 - 원작: Jump 'n Bump © 1998 Brainchild Design, SDL 판 Chuck Mason·Florian Schulze·Côme Chilliet 외 — **GPL-2.0 이상**(`site/COPYING-GPL-2.0.txt`). https://libregames.gitlab.io/jumpnbump
 - 한글판 수정 및 번역: 윤 원 진(비공식 번역판)
+- 추가 경기장: 데비안 `jumpnbump-levels` 20191112 — © 1998 여러 작가, **GPL-2.0 이상**(`src/maps/copyright.debian.txt`). 10개만 넣음(위 「경기장」)
 - **소스 코드(GPL)**: 이 저장소의 `src/` — 휴대폰판을 만든 게임 소스 전부와 빌드 스크립트(`src/build_web.py`, 위 「빌드」의 `--from-src`로 이 저장소만으로 다시 빌드). PC 한글판의 빌드 스크립트·번역표는 작업 PC의 `한글화작업\`에 있으며, 휴대폰판은 그 결과(`jumpbump.dat`)를 그대로 쓴다.
 - 라이브러리: SDL 2·SDL_mixer 2(zlib), libmodplug(공개 도메인) — Emscripten 포트
 - 한글 글꼴: Galmuri(SIL OFL 1.1) — `site/Galmuri-OFL.txt`
@@ -114,4 +155,8 @@ Emscripten: `D:\devtools\emsdk`(7.0.3), SDL2·SDL2_mixer·libmodplug 포트. 게
 - **4명**(`EXTRA=1`, 방장 + 시작 전 참가자 2명 + 늦게 온 4P): 세 토끼 경기(밟기 점수 정상), 40초 대조 83~94회 어긋남 0, 4P 늦은 참가 1.3초.
 - **중계 전용**(`?relay=1`): 35초 어긋남 0, 끊김·재접속·늦은 참가자·방장 새로고침 모두 정상.
 - **입력**(`test_input.mjs`, 휴대폰 가로 812×375 흉내): 터치 두 손가락(오른쪽+점프), 오른쪽→왼쪽 미끄러지기, 십자키 위 = 점프, 짧은 탭 → 점프 5프레임, ESC 버튼, 키보드 15종(원작 네 배치 + Space·Z·Enter), 표준 게임패드(A·B 점프, Start ESC, 십자키, 스틱 좌우, 스틱 위는 무시), 비표준 패드(모자 스위치, 축 6), 키보드·패드를 쓰면 터치 버튼 접힘. 세로 화면.
+- **경기장**(2026-12-07 오후 #5)
+  - `test_maps.mjs`: 원작 맵과 추가 10곳을 하나씩 혼자 하기로 켜서 경기까지 → 고른 맵으로 켜짐, 진행, 콘솔 오류 없음. 게임 중 메뉴에서 맵을 바꾸면 새 판(빙산)으로 다시 열림.
+  - 정글 맵 4명 멀티(`EXTRA=2`, `map=terra`): 대조 94회 어긋남 0, 참가자와 방장 경기장 같음, 늦은 참가자(관전)·끊김·방장 새로고침 정상, 브라우저·노드 재생 어긋남 0.
+  - 초록 언덕 4명 멀티 30초 통과, 원작 맵으로 혼자 하기·결정론(12000프레임, 해시 200개 일치)·입력·전체 화면·멀티(`EXTRA=1`)·노드 재생도 다시 통과.
 - 아직: 실제 휴대폰·블루투스 패드, 실제 데이터망(5G), 휴대폰에서의 따라잡기 시간, 오래(10분 넘게) 한 판, 실제 소리 재생(시험은 소리 끔으로만).

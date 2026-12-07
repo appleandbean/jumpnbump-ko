@@ -9,10 +9,35 @@ const RABBITS = ["도트", "지피", "피즈", "미지"];                     //
 const PLAYER_COLORS = ["#f2f2f2", "#e0a050", "#a8a8b8", "#d8b890"];   // 게임 속 토끼 색(흰·주황·회색·연갈색)
 
 // 페이지 버전(정수, 올릴 때마다 1씩). 방장과 참가자가 다르면 참가자가 알아서 새로 불러온다.
-const APP_BUILD = 4;
+const APP_BUILD = 5;
 const APP_VERSION_TEXT = "2026-12-07 #" + APP_BUILD + " (각자 실행)";
 // 게임 파일(jnb.js·jnb.wasm·jnb.data) 버전: 다시 빌드하면 바꾼다(휴대폰에 남은 옛 파일을 쓰지 않게)
 const GAME_BUILD = "g4";
+
+// 경기장(맵): ""은 원작 맵(game/jnb.data), 나머지는 데비안 jumpnbump-levels(GPL-2+) 추가 맵을 한글판으로 만든 것(game/maps/<id>.dat).
+// 한글화작업/build_maps.py MAPS와 같은 목록이어야 한다. 방장이 고르고 모든 휴대폰이 같은 맵으로 켠다.
+const MAPS = [
+  { id: "", name: "원작 맵" },
+  { id: "blutopia", name: "블루토피아" },
+  { id: "castle2", name: "성" },
+  { id: "crystal2", name: "연필 그림" },
+  { id: "green", name: "초록 언덕" },
+  { id: "iceberg", name: "빙산" },
+  { id: "newarena", name: "새 경기장" },
+  { id: "rabtown", name: "토끼 마을" },
+  { id: "stilts", name: "장대 마을" },
+  { id: "terra", name: "정글" },
+  { id: "topsy", name: "뒤죽박죽" },
+];
+const MAPS_BUILD = "m1";   // game/maps/*.dat를 다시 만들면 바꾼다
+function validMap(id) { id = String(id || ""); return MAPS.some(m => m.id === id) ? id : ""; }
+function mapName(id) { return (MAPS.find(m => m.id === validMap(id)) || MAPS[0]).name; }
+// <select>에 맵 목록을 채운다
+function fillMapSelect(sel, cur) {
+  sel.innerHTML = "";
+  for (const m of MAPS) { const o = document.createElement("option"); o.value = m.id; o.textContent = m.name; sel.appendChild(o); }
+  sel.value = validMap(cur);
+}
 
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 헷갈리는 0/O, 1/I/L 제외
 const PEER_PREFIX = "jnbko-v1-";

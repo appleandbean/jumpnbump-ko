@@ -66,7 +66,8 @@ const Game = {
         onAbort: why => this.fail("게임이 멈췄어요: " + why),
       });
       this.M = M;
-      M.callMain([]);                       // 프레임 0 앞(시작 신호 기다림)까지 돈다
+      // 게임은 시작 신호를 받은 뒤에 데이터 파일을 읽는다: 그 전에 고른 맵을 /map.dat에 써 둔다(useMap)
+      M.callMain(["-dat", "/map.dat"]);     // 프레임 0 앞(시작 신호 기다림)까지 돈다
       if (M._jnb_mode() !== 1) throw new Error("게임을 켜지 못했어요.");
       this.ready = true;
       onReady && onReady();
@@ -88,9 +89,38 @@ const Game = {
     w();
   },
 
+  // 맵 파일 받기(같은 맵은 한 번만). ""(원작 맵)은 이미 받은 game/jnb.data를 쓴다
+  mapCache: new Map(),
+  map: null,        // /map.dat에 써 둔 맵
+  fetchMap(id) {
+    id = validMap(id);
+    if (!id) return Promise.resolve(null);
+    if (!this.mapCache.has(id)) {
+      const p = fetch(`game/maps/${id}.dat?v=${MAPS_BUILD}`).then(r => {
+        if (!r.ok) throw new Error(`맵 파일을 받지 못했어요(${id}, ${r.status})`);
+        return r.arrayBuffer();
+      }).then(b => {
+        const u = new Uint8Array(b);
+        if (u.length < 1024) throw new Error(`맵 파일이 잘못됐어요(${id})`);
+        return u;
+      });
+      p.catch(() => this.mapCache.delete(id));   // 실패하면 다음에 다시 받는다
+      this.mapCache.set(id, p);
+    }
+    return this.mapCache.get(id);
+  },
+  async useMap(id) {
+    id = validMap(id);
+    const u = await this.fetchMap(id);
+    if (this.started) throw new Error("게임이 이미 시작됐어요");
+    this.M.FS.writeFile("/map.dat", u || this.M.FS.readFile("/data/jumpbump.dat"));
+    this.map = id;
+  },
+
   // frame 0에서 출발(시드는 방장이 정해 모두에게 보냄)
   start(seed) {
     if (!this.ready || this.started || this.dead) return false;
+    if (this.map === null) { try { this.M.FS.writeFile("/map.dat", this.M.FS.readFile("/data/jumpbump.dat")); this.map = ""; } catch (e) { this.fail("맵을 준비하지 못했어요: " + e.message); return false; } }
     this.seed = seed >>> 0;
     this.M._jnb_seed(this.seed);
     try { this.wake(); } catch (e) { this.fail("게임을 시작하지 못했어요: " + (e.message || e)); return false; }

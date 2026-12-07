@@ -34,6 +34,7 @@ button, input, select { font: inherit; color: inherit; }
 .btn.primary { background: linear-gradient(135deg, #e8413c, #b51d1d); border-color: transparent; box-shadow: 0 6px 20px rgba(232, 65, 60, .35); }
 .btn.warn { background: #3a1730; border-color: #6d2350; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+.map-field { width: 100%; text-align: left; margin: 10px 0; }
 .field input, .field select { background: var(--bg2); border: 1px solid #333a7a; border-radius: 12px; padding: 12px 14px; color: var(--text); font-size: 18px; }
 #code, #codeInput { text-transform: uppercase; letter-spacing: 6px; font-weight: 800; text-align: center; font-size: 24px; }
 #code::placeholder, #codeInput::placeholder { letter-spacing: 1px; font-weight: 500; font-size: 16px; color: #5d6396; }
@@ -78,7 +79,7 @@ button, input, select { font: inherit; color: inherit; }
 #stage canvas { display: block; width: 100%; height: auto; max-height: 100%; aspect-ratio: var(--ar); object-fit: contain;
   image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
 .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px;
-  background: rgba(0,0,0,.7); color: #fff; font-weight: 700; }
+  background: rgba(0,0,0,.7); color: #fff; font-weight: 700; white-space: pre-line; }
 
 #pad { display: contents; }
 .pad-left, .pad-right { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; touch-action: none; }

@@ -6,7 +6,8 @@ const J = { code: "", name: "", peer: null, conn: null, seat: null, mask: 0, lea
   sid: "",
   q: new InputLog(), qh: 0,   // 받았지만 아직 돌리지 않은 프레임 입력. q의 qh번째 = Game.frame 번 프레임
   hashes: new Map(),          // 프레임 → 방장 상태 요약
-  catching: false, asked: 0, desynced: false, checked: 0, bad: 0, rate: 3000 };
+  catching: false, asked: 0, desynced: false, checked: 0, bad: 0, rate: 3000,
+  starting: false, map: "" };  // starting: 맵 파일을 받는 중(받는 동안 온 기록은 쌓아 둔다)
 const AUTO_KEY = LS + "autojoin";
 const qlen = () => J.q.length - J.qh;
 
@@ -71,9 +72,16 @@ function checkVersion(hostBuild) {
 }
 
 // 처음부터 다시 맞추기: 페이지를 새로 불러와 같은 방에 자동으로 다시 들어간다
-function rejoin(why) {
+// planned = 방장이 새 판을 켜서(새로고침·경기장 바꾸기) 다시 맞추는 것: 어긋남 되풀이 횟수에 넣지 않는다
+function rejoin(why, planned = false) {
   if (J.desynced) return;
   J.desynced = true;
+  if (planned) {
+    showLoading(why + " 다시 맞추는 중…");
+    try { sessionStorage.setItem(AUTO_KEY, J.code); } catch { /* 무시 */ }
+    setTimeout(() => location.reload(), 800);
+    return;
+  }
   // 같은 이유로 계속 되풀이되면(2분 안에 3번) 멈추고 알린다
   let recent = [];
   try { recent = JSON.parse(sessionStorage.getItem(LS + "rejoins") || "[]").filter(t => Date.now() - t < 120000); } catch { /* 무시 */ }
@@ -91,12 +99,27 @@ function rejoin(why) {
 function onLs(msg) {
   const sid = String(msg.sid || ""), from = msg.from | 0;
   if (!Game.started) {
+    // 맵을 받는 중에 방장이 새 판을 켰으면(다른 판 번호) 받던 것을 버리고 처음부터 다시 맞춘다
+    if (J.starting) { if (sid !== J.sid) rejoin("방장이 게임을 새로 켰어요.", true); return; }
     if (from !== 0) return sendReady();
-    if (!Game.start(msg.seed >>> 0)) return;
+    // 방장과 같은 경기장(맵)으로 켠다. 맵 파일을 받는 동안 오는 기록은 쌓아 두었다가 이어서 돌린다
+    J.starting = true;
     J.sid = sid;
-    J.q = new InputLog(); J.qh = 0;
+    J.q = new InputLog(); J.qh = 0; J.hashes.clear();
+    J.asked = 0;
+    const map = validMap(msg.map), seed = msg.seed >>> 0;
+    Game.useMap(map).then(() => {
+      J.starting = false;
+      Game.start(seed);
+    }).catch(e => {
+      J.starting = false;
+      console.warn(e);
+      showLoading((e.message || e) + " 다시 시도 중…");
+      setTimeout(sendReady, 3000);
+    });
+    return;
   } else if (sid !== J.sid) {
-    return rejoin("방장이 게임을 새로 켰어요.");
+    return rejoin("방장이 게임을 새로 켰어요.", true);
   } else if (from > Game.frame + qlen()) {
     return sendReady();                                 // 이 휴대폰이 아직 돌리지 않은 곳부터라면 다시 요청
   }
@@ -104,7 +127,7 @@ function onLs(msg) {
 }
 
 function onFrames(msg) {
-  if (!Game.started || J.asked && msg.f > Game.frame + qlen()) return;  // 다시 요청한 기록을 기다리는 중
+  if (!Game.started && !J.starting || J.asked && msg.f > Game.frame + qlen()) return;  // 다시 요청한 기록을 기다리는 중
   const m = new Uint8Array(msg.m);
   const n = m.length / REC | 0;
   const next = Game.frame + qlen();
@@ -308,9 +331,17 @@ function onHostMessage(msg) {
   J.lastPong = Date.now();   // 긴 기록을 받는 동안 pong이 뒤로 밀려도 끊긴 것으로 보지 않는다
   if (msg.t === "ls") { J.waiting = false; return void onLs(msg); }
   if (msg.t === "fr") return onFrames(msg);
-  if (msg.t === "wait") { J.waiting = true; showLoading("방장이 '게임 시작'을 누르기를 기다리는 중… (메뉴 화면에서 누구든 한 마리가 오른쪽 끝으로 나가면 모두 함께 경기에 나가요)"); return; }
+  if (msg.t === "wait") { J.waiting = true; noteMap(msg.map); showLoading(`방장이 '게임 시작'을 누르기를 기다리는 중… 경기장: ${mapName(J.map)}
+(메뉴 화면에서 누구든 한 마리가 오른쪽 끝으로 나가면 모두 함께 경기에 나가요)`); return; }
+  if (msg.t === "map") {
+    noteMap(msg.map);
+    if (J.waiting) showLoading(`방장이 '게임 시작'을 누르기를 기다리는 중… 경기장: ${mapName(J.map)}
+(메뉴 화면에서 누구든 한 마리가 오른쪽 끝으로 나가면 모두 함께 경기에 나가요)`);
+    return;
+  }
   if (msg.t === "seat") {
     if (!checkVersion(msg.ver | 0)) return;
+    noteMap(msg.map);
     J.seat = msg.slot;
     if (Game.ready) { showLoading("방장 게임에 맞추는 중…"); sendReady(); }
     else showLoading("게임 파일 받는 중…");
@@ -348,6 +379,12 @@ function onHostMessage(msg) {
     const seat = J.seat === null ? "" : J.seat >= 0 ? `${J.seat + 1}P · ` : "관전 · ";
     setNet(`${seat}${rtt}ms${J.route ? " · " + J.route : ""}`, rtt < 80 ? "ok" : rtt < 160 ? "wait" : "bad");
   }
+}
+
+// 방장이 고른 경기장을 기억하고 맵 파일을 미리 받아 둔다(게임 시작 때 바로 켜지게)
+function noteMap(id) {
+  J.map = validMap(id);
+  Game.fetchMap(J.map).catch(e => console.warn(e));
 }
 
 function sendInput() {
